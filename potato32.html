@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="UTF-8">
+<title>Potato32 XP</title>
+<style>
+* {
+  touch-action: manipulation; /* Makes tapping fast without accidental double-tap zoom */
+}
+canvas, .window, .title-bar, [draggable="true"] {
+  touch-action: none; /* Prevents the page from sliding around when dragging windows/objects */
+  user-select: none;
+}
+  :root {
+    --hdr: linear-gradient(to bottom, #0997ff 0%, #0050ee 40%, #003dd7 100%);
+    --brd: #0054e3;
+    --tb: linear-gradient(to bottom, #3168d5 0%, #245edb 90%, #1941a5 100%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Tahoma, sans-serif; height: 100vh; overflow: hidden; user-select: none;
+    background: radial-gradient(ellipse 130% 60% at 30% 95%, #55a630 0%, #388e3c 55%, transparent 56%),
+                radial-gradient(ellipse 140% 65% at 85% 98%, #70e000 0%, #2b9348 58%, transparent 59%),
+                linear-gradient(to bottom, #1e62d0 0%, #5ca4f7 52%, #b8dcff 75%);
+  }
+  @keyframes shake { 0% { transform: translate(0,0); } 50% { transform: translate(6px,-6px); filter: invert(0.8); } 100% { transform: translate(-6px,6px); } }
+  .melting { animation: shake 0.2s infinite; }
+  #login { position: fixed; inset: 0; display: flex; flex-direction: column; z-index: 9000; }
+  #l-top, #l-bot { height: 75px; background: #00309c; border-bottom: 2px solid #f79646; }
+  #l-bot { border-bottom: none; border-top: 2px solid #f79646; }
+  #l-mid { flex: 1; background: radial-gradient(circle at 30% 50%, #6ba3f5, #4b6bc9); display: flex; align-items: center; justify-content: center; gap: 30px; color: #fff; }
+  .card { display: flex; align-items: center; gap: 12px; background: rgba(0,48,156,0.5); padding: 14px 20px; border-radius: 10px; border: 1px solid #fff6; }
+  #pwd { padding: 6px 8px; border-radius: 4px; border: 1px solid #00309c; outline: none; }
+  #go { background: linear-gradient(#5cd65c, #2eb82e); color: #fff; border: 1px solid #fff; border-radius: 4px; padding: 5px 10px; font-weight: bold; cursor: pointer; }
+  #desktop { padding: 16px; display: flex; flex-direction: column; gap: 14px; width: 100px; }
+  .icon { width: 82px; text-align: center; cursor: pointer; padding: 6px 4px; border-radius: 3px; color: #fff; font-size: 12px; text-shadow: 1px 1px 2px #000; }
+  .icon:hover { background: rgba(11,97,255,0.45); outline: 1px solid #fff8; }
+  .icon span { font-size: 28px; display: block; margin-bottom: 3px; }
+  .win { position: absolute; width: 520px; height: 330px; background: #ece9d8; border: 3px solid var(--brd); border-radius: 8px 8px 2px 2px; display: none; flex-direction: column; box-shadow: 3px 5px 18px #0007; overflow: hidden; }
+  .bar { background: var(--hdr); padding: 5px 8px; font-size: 13px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; cursor: move; color: #fff; }
+  .x { background: linear-gradient(#f27966, #d9381e); border: 1px solid #fff; color: #fff; font-weight: bold; width: 22px; height: 22px; border-radius: 3px; cursor: pointer; }
+  .body { flex: 1; overflow-y: auto; font-size: 13px; color: #000; background: #fff; padding: 10px; }
+  #cmd-b { background: #000; font-family: Consolas, monospace; display: flex; flex-direction: column; padding: 0; color: #c0c0c0; }
+  #out { flex: 1; padding: 10px; overflow-y: auto; white-space: pre-wrap; user-select: text; }
+  #in-r { display: flex; padding: 6px 10px; background: #000; }
+  #in { flex: 1; background: transparent; border: none; color: #c0c0c0; font-family: Consolas, monospace; font-size: 13px; outline: none; }
+  .note { position: absolute; width: 200px; height: 170px; background: #ffffa5; border: 1px solid #d4c84a; box-shadow: 3px 4px 10px #0004; display: flex; flex-direction: column; }
+  .n-bar { background: #f0e665; padding: 4px 8px; font-size: 12px; font-weight: bold; display: flex; justify-content: space-between; cursor: move; }
+  .note textarea { flex: 1; background: transparent; border: none; outline: none; padding: 8px; font-family: Tahoma, sans-serif; resize: none; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 6px; border-bottom: 1px solid #e0e0e0; }
+  .btn { background: linear-gradient(#fff, #dcd8c8); border: 1px solid #7f9db9; padding: 3px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+  #th-code { width: 100%; height: 140px; border: none; outline: none; font-family: Consolas, monospace; padding: 8px; resize: none; }
+  #th-out { background: #f5f5f5; color: #003399; font-family: Consolas, monospace; padding: 8px; height: 110px; overflow-y: auto; white-space: pre-wrap; border-top: 2px solid #aca899; }
+  #sm { display: none; position: fixed; bottom: 32px; left: 0; width: 270px; border: 2px solid #0054e3; border-radius: 8px 8px 0 0; z-index: 850; background: #fff; overflow: hidden; }
+  .sm-h { background: var(--hdr); color: #fff; padding: 10px; font-weight: bold; }
+  .sm-i { padding: 8px 12px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #eee; }
+  .sm-i:hover { background: #2f71cd; color: #fff; }
+  #tb { position: fixed; bottom: 0; width: 100%; height: 32px; background: var(--tb); display: flex; align-items: center; justify-content: space-between; z-index: 800; }
+  #start { height: 32px; padding: 0 18px 0 12px; border: none; border-radius: 0 12px 12px 0; background: linear-gradient(#6cc458, #24671b); color: #fff; font-weight: bold; font-style: italic; font-size: 16px; cursor: pointer; }
+  .tbb { background: #3c81f3; color: #fff; border: 1px solid #1a4bb8; padding: 3px 10px; border-radius: 3px; font-size: 12px; cursor: pointer; }
+  select { background: #1e52b7; color: #fff; border: 1px solid #7aa6f9; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+  #tray { height: 32px; background: linear-gradient(#1690ee, #0b519c); padding: 0 12px; display: flex; align-items: center; gap: 12px; color: #fff; font-size: 12px; }
+  #bsod { display: none; position: fixed; inset: 0; background: #0000aa; color: #fff; font-family: Consolas, monospace; font-size: 16px; padding: 6%; z-index: 99999; }
+</style>
+</head>
+<body>
+<div id="login">
+  <div id="l-top"></div>
+  <div id="l-mid">
+    <div style="text-align:right;"><h1 style="margin:0;">🥔 Potato32 <sup style="color:#ff6600;font-size:20px;">xp</sup></h1><p>Enter password to boot</p></div>
+    <div class="card">
+      <div style="font-size:32px;background:#fff;padding:6px;border-radius:6px;border:2px solid #fc0;">💻</div>
+      <div>
+        <div style="font-weight:bold;margin-bottom:6px;">Potato32 Admin</div>
+        <input type="password" id="pwd" placeholder="Password..." autofocus>
+        <button id="go" onclick="login()">➔</button>
+        <div id="l-msg" style="color:#ffeb3b;font-size:12px;margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+  <div id="l-bot"></div>
+</div>
+
+<div id="desktop">
+  <div class="icon" onclick="openW('w-cmd')"><span>⬛</span>Command Prompt</div>
+  <div class="icon" onclick="openW('w-exp')"><span>📁</span>System32</div>
+  <div class="icon" onclick="openW('w-tsk')"><span>📊</span>Task Manager</div>
+  <div class="icon" onclick="openW('w-thn')"><span>🐍</span>Thonny</div>
+  <div class="icon" onclick="addNote()"><span>📝</span>New Note</div>
+</div>
+
+<div id="sm">
+  <div class="sm-h">💻 Potato32 Admin</div>
+  <div class="sm-i" onclick="openW('w-cmd');toggleSM()">⬛ Command Prompt</div>
+  <div class="sm-i" onclick="openW('w-exp');toggleSM()">📁 System32 Files</div>
+  <div class="sm-i" onclick="openW('w-tsk');toggleSM()">📊 Task Manager</div>
+  <div class="sm-i" onclick="openW('w-thn');toggleSM()">🐍 Thonny IDE</div>
+  <div class="sm-i" onclick="addNote();toggleSM()">📝 Spawn Sticky Note</div>
+  <div class="sm-i" onclick="bsod('USER_INITIATED_SHUTDOWN')" style="color:red;font-weight:bold;">🔴 Turn Off / BSOD</div>
+</div>
+
+<div class="win" id="w-cmd" style="top:40px;left:150px;display:flex;">
+  <div class="bar"><span>⬛ C:\WINDOWS\system32\cmd.exe</span><button class="x" onclick="closeW('w-cmd')">X</button></div>
+  <div class="body" id="cmd-b">
+    <div id="out">Potato32 XP [Version 5.1.2600]
+Type 'sudohelp' for all commands!</div>
+    <div id="in-r"><span id="prm">C:\WINDOWS\system32&gt;&nbsp;</span><input id="in" type="text" autocomplete="off"></div>
+  </div>
+</div>
+
+<div class="win" id="w-exp" style="top:80px;left:220px;">
+  <div class="bar"><span>📁 C:\WINDOWS\system32</span><button class="x" onclick="closeW('w-exp')">X</button></div>
+  <div class="body">
+    <div class="row"><span>⚙️ ntoskrnl.exe</span><button class="btn" onclick="delF('ntoskrnl.exe',1)">Delete</button></div>
+    <div class="row"><span>⚙️ csrss.exe</span><button class="btn" onclick="delF('csrss.exe',1)">Delete</button></div>
+    <div class="row"><span>🛡️ trusted_spud.exe</span><button class="btn" onclick="delF('trusted_spud.exe',0)">Delete</button></div>
+    <div class="row"><span>📄 wishlist.txt (VENTUNO Q + Suisei Penlight)</span><button class="btn" onclick="this.parentElement.remove()">Delete</button></div>
+  </div>
+</div>
+
+<div class="win" id="w-tsk" style="top:120px;left:290px;">
+  <div class="bar"><span>📊 Task Manager</span><button class="x" onclick="closeW('w-tsk')">X</button></div>
+  <div class="body">
+    <div class="row"><span>csrss.exe (SYSTEM)</span><button class="btn" onclick="bsod('CRITICAL_PROCESS_DIED')">End Process</button></div>
+    <div class="row"><span>ntoskrnl.exe (SYSTEM)</span><button class="btn" onclick="bsod('CRITICAL_STRUCTURE_CORRUPTION')">End Process</button></div>
+    <div class="row"><span>trusted_spud.exe (SYSTEM)</span><button class="btn" onclick="noGuard()">End Process</button></div>
+    <div class="row"><span>explorer.exe (Admin)</span><button class="btn" onclick="document.getElementById('desktop').style.display='none'">End Process</button></div>
+  </div>
+</div>
+
+<div class="win" id="w-thn" style="top:150px;left:350px;">
+  <div class="bar"><span>🐍 Thonny — test.py</span><div><button class="btn" onclick="runPy()">▶ Run</button> <button class="x" onclick="closeW('w-thn')">X</button></div></div>
+  <div class="body" style="padding:0;display:flex;flex-direction:column;">
+    <textarea id="th-code">print("Hello Potato32 XP!")
+# Try typing bsod() or note()</textarea>
+    <div id="th-out">&gt;&gt;&gt; Ready</div>
+  </div>
+</div>
+<div id="tb">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button id="start" onclick="toggleSM()">start</button>
+    <button class="tbb" onclick="openW('w-cmd')">⬛ cmd.exe</button>
+    <button class="tbb" onclick="addNote()">📝 + Note</button>
+    <select onchange="theme(this.value)">
+      <option value="xp">XP Luna Blue</option>
+      <option value="olive">XP Olive Green</option>
+      <option value="silver">XP Silver</option>
+      <option value="suisei">Suisei Blue</option>
+    </select>
+  </div>
+  <div id="tray"><span>🛡️ Guard: <b id="grd">ON</b></span><span id="clk"></span></div>
+</div>
+
+<div id="bsod">
+  <p>A problem has been detected and Potato32 has been shut down to prevent damage to your computer.</p>
+  <p id="sc">CRITICAL_PROCESS_DIED</p>
+  <p>Press F5 to restart your computer.</p>
+  <p>*** STOP: 0x000000EF (0x00000000, 0x00000000, 0x00000000, 0x00000000)</p>
+</div>
+
+<script>
+  let z = 20, guard = true, notes = 0;
+
+  // LOAD SAVED DATA ON BOOT
+  window.onload = () => {
+    if (localStorage.getItem("p32_wiped") === "true") {
+      bsod("INACCESSIBLE_BOOT_DEVICE — System32 missing! Type 'sudoreinstall' in CMD or click below.");
+      document.getElementById("bsod").innerHTML += `<br><button onclick="reinstallOS()" style="padding:8px 16px;font-family:Consolas;cursor:pointer;">💿 Reinstall Potato32 XP</button>`;
+      return;
+    }
+    const savedTheme = localStorage.getItem("p32_theme");
+    if (savedTheme) { theme(savedTheme); document.querySelector("select").value = savedTheme; }
+
+    const savedPy = localStorage.getItem("p32_thonny");
+    if (savedPy) document.getElementById("th-code").value = savedPy;
+
+    const savedNotes = JSON.parse(localStorage.getItem("p32_notes") || "[]");
+    savedNotes.forEach(n => addNote(n.text, n.top, n.left));
+  };
+
+  function saveNotes() {
+    const list = [];
+    document.querySelectorAll(".note").forEach(n => {
+      list.push({ text: n.querySelector("textarea").value, top: n.style.top, left: n.style.left });
+    });
+    localStorage.setItem("p32_notes", JSON.stringify(list));
+  }
+
+  function reinstallOS() {
+    localStorage.removeItem("p32_wiped");
+    location.reload();
+  }
+
+  document.getElementById("th-code").addEventListener("input", e => {
+    localStorage.setItem("p32_thonny", e.target.value);
+  });
+  function login() {
+    if (document.getElementById("pwd").value === "spud1234") {
+      document.getElementById("login").style.display = "none";
+      document.getElementById("in").focus();
+    } else document.getElementById("l-msg").textContent = "Wrong password!";
+  }
+  document.getElementById("pwd").onkeydown = e => { if (e.key === "Enter") login(); };
+  function toggleSM() { const s = document.getElementById("sm"); s.style.display = s.style.display === "block" ? "none" : "block"; }
+
+  function drag(el, h) {
+    el.onmousedown = () => el.style.zIndex = ++z;
+    let d = false, ox = 0, oy = 0;
+    h.onmousedown = e => { d = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; };
+    document.addEventListener("mousemove", e => { if (d) { el.style.left = (e.clientX - ox) + "px"; el.style.top = (e.clientY - oy) + "px"; } });
+    document.addEventListener("mouseup", () => { if (d) { d = false; saveNotes(); } });
+  }
+  document.querySelectorAll(".win").forEach(w => drag(w, w.querySelector(".bar")));
+  function openW(id) { const w = document.getElementById(id); w.style.display = "flex"; w.style.zIndex = ++z; }
+  function closeW(id) { document.getElementById(id).style.display = "none"; }
+
+  function addNote(text = "", top = "", left = "") {
+    notes++; const n = document.createElement("div"); n.className = "note";
+    n.style.top = top || (60 + (notes * 20) % 220) + "px";
+    n.style.left = left || (200 + (notes * 25) % 300) + "px";
+    n.style.zIndex = ++z;
+    n.innerHTML = `<div class="n-bar"><span>📝 Note #${notes}</span><span style="cursor:pointer" onclick="this.parentElement.parentElement.remove();saveNotes()">✖</span></div><textarea placeholder="Auto-saved...">${text}</textarea>`;
+    n.querySelector("textarea").addEventListener("input", saveNotes);
+    document.body.appendChild(n); drag(n, n.querySelector(".n-bar")); saveNotes();
+  }
+
+  function theme(t) {
+    localStorage.setItem("p32_theme", t);
+    const r = document.documentElement.style;
+    if (t === "xp") { r.setProperty("--hdr", "linear-gradient(to bottom,#0997ff,#0050ee,#003dd7)"); r.setProperty("--brd", "#0054e3"); r.setProperty("--tb", "linear-gradient(to bottom,#3168d5,#245edb,#1941a5)"); }
+    if (t === "olive") { r.setProperty("--hdr", "linear-gradient(#a4b97f,#748c4f)"); r.setProperty("--brd", "#6b8246"); r.setProperty("--tb", "linear-gradient(#96ad70,#6f864a)"); }
+    if (t === "silver") { r.setProperty("--hdr", "linear-gradient(#d6d9e0,#8a8f9e)"); r.setProperty("--brd", "#7a7f8d"); r.setProperty("--tb", "linear-gradient(#cfd2da,#8c91a0)"); }
+    if (t === "suisei") { r.setProperty("--hdr", "linear-gradient(to right,#0a1931,#185adb)"); r.setProperty("--brd", "#185adb"); r.setProperty("--tb", "#0a1931"); }
+  }
+
+  function noGuard() { guard = false; document.getElementById("grd").textContent = "OFF"; document.getElementById("grd").style.color = "#ffeb3b"; log("File Protection disabled!"); }
+  function delF(f, crit) {
+    if (guard) alert("Blocked by File Protection! Run 'sudowinre' first.");
+    else if (crit) { localStorage.setItem("p32_wiped", "true"); bsod("CRITICAL_PROCESS_DIED — " + f); }
+    else alert(f + " deleted!");
+  }
+  function bsod(c) { document.body.classList.remove("melting"); document.getElementById("sc").textContent = c; document.getElementById("bsod").style.display = "block"; }
+
+  function runPy() {
+    const out = document.getElementById("th-out"); out.textContent = ">>> Running...\n";
+    document.getElementById("th-code").value.split("\n").forEach(l => {
+      const t = l.trim();
+      if (t.startsWith("print(") && t.endsWith(")")) out.textContent += t.slice(6, -1).replace(/["']/g, "") + "\n";
+      else if (t === "bsod()") bsod("THONNY_SCRIPT_PANIC");
+      else if (t === "note()") { addNote(); out.textContent += "[Note spawned & saved]\n"; }
+    });
+  }
+
+  const inp = document.getElementById("in"), out = document.getElementById("out");
+  function log(m) { out.textContent += "\n" + m; out.scrollTop = out.scrollHeight; }
+  inp.onkeydown = e => {
+    if (e.key === "Enter") {
+      const raw = inp.value, c = raw.trim().toLowerCase().replace(/\s+/g, "");
+      log((guard ? "C:\\WINDOWS\\system32> " : "X:\\WinRE> ") + raw); inp.value = "";
+      if (c === "sudohelp") log("COMMANDS: sudomakemeasandwich, sudowinre, sudodeletesystem32, sudomeltdown, sudosticky, sudobsod, sudoclear, sudoresetdata");
+      else if (c === "sudomakemeasandwich") log("🥪 Here is your root sandwich!");
+      else if (c === "sudowinre") { noGuard(); document.getElementById("prm").textContent = "X:\\WinRE> "; }
+      else if (c === "sudodeletesystem32") {
+        if (!guard) { localStorage.setItem("p32_wiped", "true"); log("Deleting ntoskrnl.exe..."); setTimeout(() => bsod("CRITICAL_PROCESS_DIED"), 1000); }
+        else log("BLOCKED: Run 'sudowinre' first!");
+      } else if (c === "sudomeltdown") { log("MELTDOWN..."); document.body.classList.add("melting"); setTimeout(() => bsod("KERNEL_DATA_INPAGE_ERROR"), 2200); }
+      else if (c === "sudosticky") { addNote(); log("Spawned & saved note!"); }
+      else if (c === "sudobsod") bsod("MANUALLY_INITIATED_CRASH");
+      else if (c === "sudoresetdata") { localStorage.clear(); location.reload(); }
+      else if (c === "sudoclear") out.textContent = "";
+      else if (c) log("Unknown command. Type 'sudohelp'.");
+    }
+  };
+  setInterval(() => document.getElementById("clk").textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), 1000);
+</script>
+<!-- MS PAINT APP -->
+<div class="win" id="w-paint" style="top:50px;left:180px;width:460px;height:360px;">
+  <div class="bar"><span>🎨 untitled - Paint</span><button class="x" onclick="closeW('w-paint')">X</button></div>
+  <div class="body" style="padding:6px;display:flex;flex-direction:column;gap:6px;background:#ece9d8;">
+    <div style="display:flex;gap:6px;align-items:center;">
+      <input type="color" id="p-color" value="#0000ff">
+      <button class="btn" onclick="ctx.clearRect(0,0,430,260)">Clear Canvas</button>
+    </div>
+    <canvas id="p-canvas" width="430" height="260" style="background:#fff;border:1px solid #7f9db9;cursor:crosshair;"></canvas>
+  </div>
+</div>
+
+<!-- XP CALCULATOR APP -->
+<div class="win" id="w-calc" style="top:90px;left:260px;width:250px;height:310px;">
+  <div class="bar"><span>🔢 Calculator</span><button class="x" onclick="closeW('w-calc')">X</button></div>
+  <div class="body" style="background:#ece9d8;display:flex;flex-direction:column;gap:6px;">
+    <input id="c-disp" type="text" readonly value="0" style="width:100%;padding:6px;font-size:18px;text-align:right;font-family:Consolas;">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1;">
+      <button class="btn" onclick="cIn('7')">7</button><button class="btn" onclick="cIn('8')">8</button><button class="btn" onclick="cIn('9')">9</button><button class="btn" onclick="cIn('/')">/</button>
+      <button class="btn" onclick="cIn('4')">4</button><button class="btn" onclick="cIn('5')">5</button><button class="btn" onclick="cIn('6')">6</button><button class="btn" onclick="cIn('*')">*</button>
+      <button class="btn" onclick="cIn('1')">1</button><button class="btn" onclick="cIn('2')">2</button><button class="btn" onclick="cIn('3')">3</button><button class="btn" onclick="cIn('-')">-</button>
+      <button class="btn" onclick="cClr()">C</button><button class="btn" onclick="cIn('0')">0</button><button class="btn" onclick="cEq()">=</button><button class="btn" onclick="cIn('+')">+</button>
+    </div>
+  </div>
+</div>
+<!-- CUSTOM FILE CREATOR & STORAGE -->
+<div class="win" id="w-files" style="top:70px;left:210px;width:480px;height:340px;">
+  <div class="bar"><span>📂 C:\Potato32\My Documents</span><button class="x" onclick="closeW('w-files')">X</button></div>
+  <div class="body" style="display:flex;flex-direction:column;gap:8px;">
+    <div style="display:flex;gap:6px;">
+      <input id="f-name" placeholder="filename.txt" style="padding:4px;flex:1;">
+      <button class="btn" onclick="createFile()">+ New File</button>
+    </div>
+    <div id="user-files" style="flex:1;overflow-y:auto;border:1px solid #ccc;padding:4px;"></div>
+  </div>
+</div>
+<script>
+  // Add Desktop Icons Automatically
+  const desk = document.getElementById("desktop");
+  desk.innerHTML += `
+    <div class="icon" onclick="openW('w-paint')"><span>🎨</span>Paint</div>
+    <div class="icon" onclick="openW('w-calc')"><span>🔢</span>Calculator</div>
+    <div class="icon" onclick="openW('w-files');renderFiles()"><span>📂</span>My Docs</div>
+  `;
+  document.querySelectorAll("#w-paint, #w-calc, #w-files").forEach(w => drag(w, w.querySelector(".bar")));
+
+  // MS Paint Logic
+  const cvs = document.getElementById("p-canvas"), ctx = cvs.getContext("2d");
+  let drawing = false;
+  cvs.onmousedown = e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+  cvs.onmousemove = e => { if (drawing) { ctx.strokeStyle = document.getElementById("p-color").value; ctx.lineWidth = 3; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } };
+  cvs.onmouseup = () => drawing = false;
+
+  // Calculator Logic
+  let cStr = "";
+  function cIn(v) { cStr += v; document.getElementById("c-disp").value = cStr; }
+  function cClr() { cStr = ""; document.getElementById("c-disp").value = "0"; }
+  function cEq() { try { cStr = String(eval(cStr)); document.getElementById("c-disp").value = cStr; } catch { cStr = ""; document.getElementById("c-disp").value = "Error"; } }
+
+  // Persistent File Creator Logic
+  function renderFiles() {
+    const box = document.getElementById("user-files");
+    const files = JSON.parse(localStorage.getItem("p32_files") || "{}");
+    box.innerHTML = Object.keys(files).length ? "" : "<p style='color:#666;padding:8px;'>No custom files yet. Create one above!</p>";
+    for (let name in files) {
+      box.innerHTML += `<div class="row"><span>📄 ${name}</span><div><button class="btn" onclick="editFile('${name}')">Edit</button> <button class="btn" onclick="delUserFile('${name}')">Del</button></div></div>`;
+    }
+  }
+  function createFile() {
+    const name = document.getElementById("f-name").value.trim();
+    if (!name) return;
+    const files = JSON.parse(localStorage.getItem("p32_files") || "{}");
+    files[name] = prompt("Enter file content for " + name + ":") || "";
+    localStorage.setItem("p32_files", JSON.stringify(files));
+    document.getElementById("f-name").value = "";
+    renderFiles();
+  }
+  function editFile(name) {
+    const files = JSON.parse(localStorage.getItem("p32_files") || "{}");
+    const updated = prompt("Editing " + name + ":", files[name]);
+    if (updated !== null) { files[name] = updated; localStorage.setItem("p32_files", JSON.stringify(files)); }
+  }
+  function delUserFile(name) {
+    const files = JSON.parse(localStorage.getItem("p32_files") || "{}");
+    delete files[name]; localStorage.setItem("p32_files", JSON.stringify(files)); renderFiles();
+  }
+</script>
+</body>
+<!-- CLIPPY ASSISTANT -->
+<div id="clippy-box" style="position:fixed; bottom:42px; right:18px; z-index:820; display:flex; flex-direction:column; align-items:flex-end; font-family:Tahoma,sans-serif;">
+  <div id="clippy-bubble" style="background:#ffffe1; color:#000; border:1px solid #000; border-radius:8px; padding:10px 12px; width:220px; font-size:12px; box-shadow:3px 3px 8px rgba(0,0,0,0.3); margin-bottom:6px; position:relative;">
+    <span onclick="document.getElementById('clippy-bubble').style.display='none'" style="float:right; cursor:pointer; font-weight:bold; margin-left:6px;">✖</span>
+    <div id="clippy-text">📎 It looks like you're building an awesome OS! Need any help today?</div>
+  </div>
+  <div onclick="clippyTalk()" title="Click Clippy!" style="font-size:44px; cursor:pointer; filter:drop-shadow(2px 4px 4px rgba(0,0,0,0.5)); transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'">
+    📎
+  </div>
+</div>
+
+<script>
+  const clippyQuotes = [
+    "It looks like you're mastering Python and OS internals! Keep going, you're doing great.",
+    "Tip: Type 'sudomakemeasandwich' in Command Prompt for an instant snack!",
+    "Remember: Always test 'sudodeletesystem32' inside Potato32 XP—never on bare metal!",
+    "You're building real software.That's seriously impressive!",
+    "Need to brainstorm? Click '+ Note' on the taskbar to drop a sticky note anywhere.",
+    "One step at a time—you'll have that Arduino VENTUNO Q and penlight before you know it!"
+  ];
+  function clippyTalk() {
+    const bubble = document.getElementById("clippy-bubble");
+    const text = document.getElementById("clippy-text");
+    bubble.style.display = "block";
+    text.textContent = clippyQuotes[Math.floor(Math.random() * clippyQuotes.length)];
+  }
+</script>
+</html>
